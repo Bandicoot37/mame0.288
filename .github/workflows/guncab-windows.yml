@@ -1,0 +1,47 @@
+name: MAME 0.288 Guncab Windows x64
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: guncab-repo
+      - uses: actions/checkout@v4
+        with:
+          repository: mamedev/mame
+          ref: mame0288
+          path: mame
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            make
+            git
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-python
+            mingw-w64-x86_64-pkgconf
+      - name: Patch official sources
+        shell: msys2 {0}
+        run: |
+          cd mame
+          python ../guncab-repo/guncab/patch.py
+      - name: Compile
+        shell: msys2 {0}
+        run: |
+          cd mame
+          make -j2 OSD=windows PTR64=1 TOOLS=0 SYMBOLS=0
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist
+          Copy-Item mame/mame.exe dist/
+          Copy-Item mame/COPYING dist/ -ErrorAction SilentlyContinue
+          Copy-Item guncab-repo/guncab/patch.py dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MAME0288-Guncab-Windows-x64
+          path: dist/
