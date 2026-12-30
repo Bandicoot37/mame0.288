@@ -11,6 +11,18 @@ ui = "src/frontend/mame/ui/ui.cpp"
 replace(ui, "bool show_gameinfo = !machine().options().skip_gameinfo();", "bool show_gameinfo = false;")
 replace(ui, "bool show_warnings = true;", "bool show_warnings = false;")
 replace(ui, "messagebox_text.assign(text);", "messagebox_text.clear();")
+ 
+# Global crosshair size (1.0 = original MAME size).
+emuopts = "src/emu/emuopts.cpp"
+replace(emuopts,
+    '{ OPTION_CROSSHAIRPATH,                              "crosshair", core_options::option_type::MULTIPATH,  "path to crosshair files" },',
+    '{ OPTION_CROSSHAIRPATH,                              "crosshair", core_options::option_type::MULTIPATH,  "path to crosshair files" },\n\t{ "crosshair_scale(0.1-3.0)",                   "1.0",       core_options::option_type::FLOAT,      "global crosshair size multiplier (1.0 = original size)" },')
+
+crosshair = "src/emu/crsshair.cpp"
+replace(crosshair,
+    'container.add_quad(m_x - 0.03f, m_y - 0.04f, m_x + 0.03f, m_y + 0.04f,',
+    'const float scale = m_machine.options().float_value("crosshair_scale");\n\tcontainer.add_quad(m_x - 0.03f * scale, m_y - 0.04f * scale, m_x + 0.03f * scale, m_y + 0.04f * scale,')
+
 
 win = "src/osd/windows/winmain.cpp"
 p = Path(win)
